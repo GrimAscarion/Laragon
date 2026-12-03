@@ -1,190 +1,181 @@
 <?php
+$page_title = 'Katalog Suku Cadang - Bengkel Siska Maju Motor';
 require_once 'includes/header.php';
 
-$query_products = "SELECT spareparts.*, categories.nama_kategori FROM spareparts LEFT JOIN categories ON spareparts.kategori_id = categories.id ORDER BY spareparts.id DESC";
-$result_products = $pdo->query($query_products);
-$total_produk = $result_products->rowCount();
+$flash = get_flash('keranjang');
+$selected_cat = isset($_GET['kategori']) ? (int)$_GET['kategori'] : 0;
+$initial_search = trim($_GET['q'] ?? '');
+
+$categories = $pdo->query('SELECT id, name FROM categories ORDER BY name ASC')->fetchAll();
+
+$stmt_products = $pdo->query('
+    SELECT s.*, c.name AS cat_name
+    FROM spareparts s
+    LEFT JOIN categories c ON s.category_id = c.id
+    ORDER BY s.stok > 0 DESC, s.id DESC
+');
+$products = $stmt_products->fetchAll();
+$total_produk = count($products);
 ?>
 
 <main class="flex-grow container mx-auto px-4 py-8">
-    
-    <?php if(isset($_SESSION['pesan_keranjang'])): ?>
-        <div id="alert-keranjang" class="mb-6 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-3"><i data-lucide="check-circle" class="w-5 h-5"></i> <?= htmlspecialchars($_SESSION['pesan_keranjang']) ?></div>
-            <button onclick="document.getElementById('alert-keranjang').style.display='none'"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
-    <?php unset($_SESSION['pesan_keranjang']); endif; ?>
 
-    <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-800 mb-2">Katalog Produk</h1>
-        <p class="text-gray-500 text-sm flex items-center gap-2">
-            <a href="index.php" class="hover:text-purple-600 transition">Beranda</a> 
-            <i data-lucide="chevron-right" class="w-4 h-4"></i> 
-            <span class="text-purple-700 font-medium">Katalog Semua Produk</span>
-        </p>
+    <?php if ($flash): ?>
+        <?php
+            $alertClass = ($flash['type'] ?? 'success') === 'error'
+                ? 'bg-red-50 border-red-200 text-red-700'
+                : (($flash['type'] ?? 'success') === 'warning'
+                    ? 'bg-yellow-50 border-yellow-200 text-yellow-800'
+                    : 'bg-green-50 border-green-200 text-green-700');
+        ?>
+        <div id="alert-keranjang" class="mb-6 border px-4 py-3 rounded-xl flex items-center justify-between shadow-sm <?= $alertClass ?>">
+            <div class="flex items-center gap-3">
+                <i data-lucide="info" class="w-5 h-5 flex-shrink-0"></i>
+                <span><?= e($flash['message']) ?></span>
+            </div>
+            <button type="button" onclick="this.parentElement.remove()"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+    <?php endif; ?>
+
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Katalog Suku Cadang</h1>
+            <p class="text-gray-500 text-sm flex items-center gap-2">
+                <a href="index.php" class="hover:text-purple-600 transition">Beranda</a>
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                <span class="text-purple-700 font-medium">Semua Suku Cadang</span>
+            </p>
+        </div>
+        <a href="booking_servis.php" class="inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-yellow-950 font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm transition w-max">
+            <i data-lucide="wrench" class="w-4 h-4"></i> Sekalian Booking Servis?
+        </a>
     </div>
 
     <div class="flex flex-col lg:flex-row gap-8">
         <aside class="lg:w-1/4 flex-shrink-0">
-            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-28 custom-scrollbar max-h-[calc(100vh-120px)] overflow-y-auto">
-                <div class="flex items-center justify-between mb-6">
-                    <h3 class="font-bold text-gray-800 text-lg flex items-center gap-2"><i data-lucide="filter" class="w-5 h-5 text-purple-600"></i> Filter</h3>
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-24">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="font-bold text-gray-800 text-lg flex items-center gap-2">
+                        <i data-lucide="filter" class="w-5 h-5 text-purple-600"></i> Filter Produk
+                    </h2>
+                    <button type="button" id="resetFiltersBtn" class="text-xs font-semibold text-purple-600 hover:underline">Reset</button>
                 </div>
-                
-                <div class="mb-6">
-                    <label class="block text-sm font-semibold text-gray-700 mb-3">Tipe Motor</label>
-                    <div class="flex flex-wrap gap-2" id="quickFilters">
-                        <button class="filter-btn active bg-purple-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition" data-filter="all">Semua</button>
-                        <button class="filter-btn bg-gray-100 text-gray-600 hover:bg-purple-100 hover:text-purple-700 px-3 py-1.5 rounded-lg text-xs font-bold transition" data-filter="matic">Matic</button>
-                        <button class="filter-btn bg-gray-100 text-gray-600 hover:bg-purple-100 hover:text-purple-700 px-3 py-1.5 rounded-lg text-xs font-bold transition" data-filter="bebek">Bebek</button>
-                        <button class="filter-btn bg-gray-100 text-gray-600 hover:bg-purple-100 hover:text-purple-700 px-3 py-1.5 rounded-lg text-xs font-bold transition" data-filter="batangan">Batangan</button>
-                        <button class="filter-btn bg-gray-100 text-gray-600 hover:bg-purple-100 hover:text-purple-700 px-3 py-1.5 rounded-lg text-xs font-bold transition" data-filter="universal">Universal</button>
+
+                <div class="mb-5">
+                    <label for="searchInput" class="block text-sm font-semibold text-gray-700 mb-2">Cari Suku Cadang</label>
+                    <div class="relative">
+                        <input type="text" id="searchInput" value="<?= e($initial_search) ?>" placeholder="Nama barang / tipe motor..." class="w-full bg-gray-50 border border-gray-200 pl-4 pr-9 py-2.5 rounded-xl text-sm outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition">
+                        <i data-lucide="search" class="absolute right-3 top-3 w-4 h-4 text-gray-400"></i>
                     </div>
                 </div>
 
-                <div class="mb-6">
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Cari Sparepart</label>
-                    <div class="relative">
-                        <input type="text" id="searchInput" placeholder="Ketik nama sparepart..." class="w-full bg-gray-50 border border-gray-200 px-4 py-2.5 rounded-lg text-sm outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition">
-                        <i data-lucide="search" class="absolute right-3 top-2.5 w-4 h-4 text-gray-400"></i>
+                <div class="mb-5">
+                    <label for="categorySelect" class="block text-sm font-semibold text-gray-700 mb-2">Kategori Barang</label>
+                    <select id="categorySelect" class="w-full bg-gray-50 border border-gray-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition">
+                        <option value="0">Semua Kategori</option>
+                        <?php foreach ($categories as $cat): ?>
+                            <option value="<?= (int)$cat['id'] ?>" <?= $selected_cat === (int)$cat['id'] ? 'selected' : '' ?>>
+                                <?= e($cat['name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="mb-2">
+                    <span class="block text-sm font-semibold text-gray-700 mb-3">Tipe Motor</span>
+                    <div class="flex flex-wrap gap-2" id="quickFilters">
+                        <button type="button" class="filter-btn active bg-purple-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition" data-filter="all">Semua</button>
+                        <button type="button" class="filter-btn bg-gray-100 text-gray-700 hover:bg-purple-100 hover:text-purple-700 px-3 py-1.5 rounded-lg text-xs font-bold transition" data-filter="matic">Matic</button>
+                        <button type="button" class="filter-btn bg-gray-100 text-gray-700 hover:bg-purple-100 hover:text-purple-700 px-3 py-1.5 rounded-lg text-xs font-bold transition" data-filter="bebek">Bebek</button>
+                        <button type="button" class="filter-btn bg-gray-100 text-gray-700 hover:bg-purple-100 hover:text-purple-700 px-3 py-1.5 rounded-lg text-xs font-bold transition" data-filter="batangan">Batangan</button>
+                        <button type="button" class="filter-btn bg-gray-100 text-gray-700 hover:bg-purple-100 hover:text-purple-700 px-3 py-1.5 rounded-lg text-xs font-bold transition" data-filter="universal">Universal</button>
                     </div>
                 </div>
             </div>
         </aside>
 
         <div class="lg:w-3/4">
-            <div class="flex flex-col sm:flex-row items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6 gap-4">
-                <p class="text-gray-600 text-sm font-medium">Menampilkan <span id="productCount" class="text-gray-900 font-bold"><?= $total_produk ?></span> produk</p>
+            <div class="flex flex-col sm:flex-row items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6 gap-3">
+                <p class="text-gray-600 text-sm font-medium">
+                    Menampilkan <span id="productCount" class="text-gray-900 font-bold"><?= $total_produk ?></span> produk suku cadang
+                </p>
+                <span class="text-xs text-gray-400">Data stok tersinkronisasi langsung dengan inventori bengkel</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6" id="productGrid">
-                <?php while ($product = $result_products->fetch(PDO::FETCH_ASSOC)): 
-                    $img = !empty($product['image_url']) ? 'assets/img/' . $product['image_url'] : 'https://via.placeholder.com/400?text=No+Image';
-                    if ($product['image_url'] == 'default.jpg' || filter_var($product['image_url'], FILTER_VALIDATE_URL)) {
-                         $img = filter_var($product['image_url'], FILTER_VALIDATE_URL) ? $product['image_url'] : 'assets/img/default.jpg';
-                    }
-                    
-                    $harga_format = number_format($product['harga_jual'], 0, ',', '.');
-                    $nama_produk = $product['nama_sparepart'] . ' (' . $product['peruntukan_motor'] . ')';
-                    $is_habis = $product['stok'] <= 0;
-                    $kategori_nama = isset($product['nama_kategori']) ? $product['nama_kategori'] : '';
-                    $peruntukan = isset($product['peruntukan_motor']) ? $product['peruntukan_motor'] : '';
+                <?php foreach ($products as $product):
+                    $img = resolve_image_url($product['image_url']);
+                    $nama_produk = $product['spek'] . ' (' . $product['merk_tipe_motor'] . ')';
+                    $is_habis = (int)$product['stok'] <= 0;
+                    $is_kritis = !$is_habis && (int)$product['stok'] <= (int)$product['min_stok'];
+                    $kategori_nama = $product['cat_name'] ?? 'Umum';
                 ?>
-                <div class="product-card bg-white rounded-2xl p-4 shadow-sm border border-gray-100 hover:shadow-xl transition-all duration-300 group flex flex-col h-full relative" 
-                     data-title="<?= htmlspecialchars(strtolower($nama_produk)) ?>" 
-                     data-category="<?= htmlspecialchars(strtolower($kategori_nama)) ?>"
-                     data-motor="<?= htmlspecialchars(strtolower($peruntukan)) ?>">
-                    
-                    <div class="absolute top-2 left-2 z-10 flex flex-col gap-1">
-                        <span class="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-1 rounded shadow-sm border border-purple-200 w-max">
-                            <?= htmlspecialchars($kategori_nama ?: 'Tanpa Kategori') ?>
+                <div class="product-card bg-white rounded-2xl p-4 shadow-sm border border-gray-100 hover:shadow-xl transition-all duration-300 group flex flex-col h-full relative"
+                     data-title="<?= e(mb_strtolower($nama_produk)) ?>"
+                     data-category-id="<?= (int)$product['category_id'] ?>"
+                     data-category="<?= e(mb_strtolower($kategori_nama)) ?>"
+                     data-motor="<?= e(mb_strtolower($product['merk_tipe_motor'])) ?>">
+
+                    <div class="absolute top-3 left-3 z-10 flex flex-col gap-1">
+                        <span class="bg-purple-100 text-purple-800 text-[10px] font-bold px-2 py-1 rounded shadow-sm border border-purple-200 w-max">
+                            <?= e($kategori_nama) ?>
                         </span>
-                        <span class="bg-white/90 backdrop-blur-sm text-gray-700 text-[10px] font-bold px-2 py-1 rounded shadow-sm border border-gray-100 w-max">
-                            <?= htmlspecialchars($product['peruntukan_motor']) ?>
+                        <span class="bg-white/95 backdrop-blur-sm text-gray-700 text-[10px] font-bold px-2 py-1 rounded shadow-sm border border-gray-100 w-max max-w-[180px] truncate">
+                            <?= e($product['merk_tipe_motor']) ?>
                         </span>
-                        <?php if(isset($product['discount_label']) && !empty($product['discount_label']) && !$is_habis): ?>
-                            <span class="bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm w-max">
-                                <?= htmlspecialchars($product['discount_label']) ?>
-                            </span>
-                        <?php endif; ?>
-                        <?php if($is_habis): ?>
-                            <span class="bg-gray-800 text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm w-max">
-                                STOK HABIS
-                            </span>
+                        <?php if ($is_habis): ?>
+                            <span class="bg-gray-800 text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm w-max">STOK HABIS</span>
+                        <?php elseif ($is_kritis): ?>
+                            <span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm w-max">STOK TERBATAS</span>
                         <?php endif; ?>
                     </div>
 
                     <div class="bg-gray-100 rounded-xl aspect-square mb-4 overflow-hidden relative">
-                        <img src="<?= htmlspecialchars($img) ?>" alt="<?= htmlspecialchars($nama_produk) ?>" class="w-full h-full object-cover <?= $is_habis ? 'grayscale opacity-60' : 'group-hover:scale-110' ?> transition duration-500">
+                        <img src="<?= e($img) ?>" alt="<?= e($nama_produk) ?>" loading="lazy" class="w-full h-full object-cover <?= $is_habis ? 'grayscale opacity-60' : 'group-hover:scale-105' ?> transition duration-500">
                     </div>
-                    
-                    <div class="flex-grow flex flex-col mt-4">
-                        <h4 class="font-semibold <?= $is_habis ? 'text-gray-400' : 'text-gray-800 hover:text-purple-700' ?> text-sm line-clamp-2 mb-1 cursor-pointer transition"><?= htmlspecialchars($nama_produk) ?></h4>
-                        <p class="<?= $is_habis ? 'text-gray-400' : 'text-purple-700' ?> font-bold text-lg mt-auto">Rp <?= $harga_format ?></p>
-                        <p class="text-xs text-gray-500 mt-1">Sisa Stok: <?= htmlspecialchars($product['stok']) ?></p>
+
+                    <div class="flex-grow flex flex-col">
+                        <h3 class="font-semibold <?= $is_habis ? 'text-gray-400' : 'text-gray-800' ?> text-sm line-clamp-2 mb-1"><?= e($nama_produk) ?></h3>
+                        <p class="<?= $is_habis ? 'text-gray-400' : 'text-purple-700' ?> font-bold text-lg mt-auto"><?= format_rupiah($product['harga_jual']) ?></p>
+                        <p class="text-xs <?= $is_kritis ? 'text-amber-600 font-semibold' : 'text-gray-500' ?> mt-1">Sisa Stok: <?= (int)$product['stok'] ?> unit</p>
                     </div>
-                    
+
                     <div class="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 gap-2">
-                        <?php if($is_habis): ?>
-                            <button disabled class="w-full border border-gray-200 text-gray-400 bg-gray-50 text-xs font-bold py-2.5 rounded-lg cursor-not-allowed flex items-center justify-center gap-1 text-center">
-                                <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Kosong
-                            </button>
-                            <button disabled class="w-full bg-gray-300 text-gray-500 text-xs font-bold py-2.5 rounded-lg cursor-not-allowed flex items-center justify-center gap-1 shadow-sm text-center">
-                                Beli Cepat
-                            </button>
+                        <?php if ($is_habis): ?>
+                            <button type="button" disabled class="w-full border border-gray-200 text-gray-400 bg-gray-50 text-xs font-bold py-2.5 rounded-lg cursor-not-allowed">Kosong</button>
+                            <button type="button" disabled class="w-full bg-gray-200 text-gray-400 text-xs font-bold py-2.5 rounded-lg cursor-not-allowed">Beli Cepat</button>
                         <?php else: ?>
-                            <a href="keranjang_aksi.php?action=add&id=<?= htmlspecialchars($product['id']) ?>&redirect=katalog.php" class="w-full border border-purple-200 text-purple-700 hover:bg-purple-50 text-xs font-bold py-2.5 rounded-lg transition flex items-center justify-center gap-1 text-center">
-                                <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Keranjang
-                            </a>
-                            <a href="keranjang_aksi.php?action=add&id=<?= htmlspecialchars($product['id']) ?>&redirect=profil_akun.php?tab=keranjang" class="w-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold py-2.5 rounded-lg transition flex items-center justify-center gap-1 shadow-md text-center">
-                                Beli Cepat
-                            </a>
+                            <form action="keranjang_aksi.php" method="POST">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="add">
+                                <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
+                                <input type="hidden" name="redirect" value="katalog.php">
+                                <button type="submit" class="w-full border border-purple-200 text-purple-700 hover:bg-purple-50 text-xs font-bold py-2.5 rounded-lg transition flex items-center justify-center gap-1">
+                                    <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Keranjang
+                                </button>
+                            </form>
+                            <form action="keranjang_aksi.php" method="POST">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="add">
+                                <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
+                                <input type="hidden" name="redirect" value="profil_akun.php?tab=keranjang">
+                                <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold py-2.5 rounded-lg transition flex items-center justify-center gap-1 shadow-sm">
+                                    Beli Cepat
+                                </button>
+                            </form>
                         <?php endif; ?>
                     </div>
                 </div>
-                <?php endwhile; ?>
+                <?php endforeach; ?>
+            </div>
+
+            <div id="emptyCatalogState" class="hidden bg-white rounded-2xl p-10 text-center border border-gray-100 shadow-sm mt-4">
+                <i data-lucide="search-x" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i>
+                <h3 class="font-bold text-gray-800 text-lg mb-1">Suku cadang tidak ditemukan</h3>
+                <p class="text-sm text-gray-500">Coba ubah kata kunci pencarian atau reset filter kategori dan tipe motor.</p>
             </div>
         </div>
     </div>
 </main>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const filterBtns = document.querySelectorAll('.filter-btn');
-    const searchInput = document.getElementById('searchInput');
-    const productCards = document.querySelectorAll('.product-card');
-    const productCount = document.getElementById('productCount');
-    let currentFilter = 'all';
-
-    function filterProducts() {
-        let count = 0;
-        const searchTerm = searchInput.value.toLowerCase();
-
-        productCards.forEach(card => {
-            const title = card.getAttribute('data-title') || '';
-            const category = card.getAttribute('data-category') || '';
-            const motor = card.getAttribute('data-motor') || '';
-            
-            const matchesFilter = currentFilter === 'all' || 
-                                  motor.includes(currentFilter) || 
-                                  category.includes(currentFilter);
-                                  
-            const matchesSearch = searchTerm === '' || 
-                                  title.includes(searchTerm) || 
-                                  category.includes(searchTerm) || 
-                                  motor.includes(searchTerm);
-
-            if (matchesFilter && matchesSearch) {
-                card.style.display = 'flex';
-                count++;
-            } else {
-                card.style.display = 'none';
-            }
-        });
-
-        productCount.textContent = count;
-    }
-
-    filterBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            filterBtns.forEach(b => {
-                b.classList.remove('active', 'bg-purple-600', 'text-white');
-                b.classList.add('bg-gray-100', 'text-gray-600');
-            });
-            e.target.classList.remove('bg-gray-100', 'text-gray-600');
-            e.target.classList.add('active', 'bg-purple-600', 'text-white');
-            
-            currentFilter = e.target.getAttribute('data-filter');
-            filterProducts();
-        });
-    });
-
-    if(searchInput) {
-        searchInput.addEventListener('input', filterProducts);
-    }
-});
-</script>
-
-<?php
-require_once 'includes/footer.php';
-?>
+<?php require_once 'includes/footer.php'; ?>
