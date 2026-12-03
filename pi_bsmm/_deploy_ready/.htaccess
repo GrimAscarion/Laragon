@@ -1,0 +1,14 @@
+# Keamanan Dasar Production (Apache / ByetHost)
+Options -Indexes
+
+# Lindungi file sensitif (.sql, .md, .json, file konfigurasi)
+<FilesMatch "\.(sql|md|json|lock|log|bak)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
