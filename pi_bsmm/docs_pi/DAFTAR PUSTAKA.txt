@@ -1,0 +1,27 @@
+DAFTAR PUSTAKA
+
+Aryaputra, R. D., & Hartomo, K. D. (2023). Sistem Informasi Persediaan Suku Cadang Menggunakan Model Proses Scrum. JATISI (Jurnal Teknik Informatika Dan Sistem Informasi), 10(1), 860–874.
+
+Fatahillah, M. F., & Baihaqi, B. (2025). Rancang Bangun Sistem Informasi Manajemen Bengkel Berbasis Website Pada Bengkel Ahass Honda Engine Service di Aceh Timur. Jurnal Sosial Teknologi, 5(9), 3717–3733. https://doi.org/10.59188/jurnalsostech.v5i9.32389
+
+Ikhwan, A. I., Wiranata, A., & Amri, M. K. (2024). Perancangan Sistem Informasi Koperasi Simpan Pinjam Berbasis Website Pada Politeknik Penerbangan Medan. Jurnal Ilmiah Ilmu Dan Teknologi Rekayasa, 6(1), 46–53. https://doi.org/10.31962/jiitr.v6i1.180
+
+Mastan, I. A. (2021). Perancangan Aplikasi Penjualan Toko Citra Baru Berbasis Aplikasi Mobile. Journal of Business and Audit Information Systems, 4(1), 49–56. https://doi.org/10.30813/jbase.v4i1.2733
+
+Ridwan, A. N. S. (2024). Desain Aplikasi Layanan Reservasi Bengkel Motor Online Pilihan Tepat untuk Servis Tanpa Repot. Uranus: Jurnal Ilmiah Teknik Elektro, Sains Dan Informatika, 2(4), 273–289. https://doi.org/10.61132/uranus.v2i4.544
+
+Sommerville, I. (2023). Software Engineering (Edisi Terbaru). Pearson Education.
+
+Sugiyono. (2022). Metode Penelitian Kuantitatif, Kualitatif, dan R&D. Bandung: Alfabeta.
+
+Tiert, B. D., Dharmawan, A., & Gondohanindijo, J. (2024). Perancangan Sistem Informasi Berita Otomotif Berbasis Website Dengan Php Dan Mysql. INTECOMS: Journal of Information Technology and Computer Science, 7(4), 1250–1256. https://doi.org/10.31539/intecoms.v7i4.10955
+
+Tribunnews Depok. (2024, 4 April). Jelang Lebaran 2024, Bengkel Motor di Depok Sibuk Layani Calon Pemudik. Diakses pada 28 Juli 2026, dari https://depok.tribunnews.com/2024/04/04/jelang-lebaran-2024-bengkel-motor-di-depok-sibuk-layani-calon-pemudik
+
+Universitas Gunadarma. (2025). Pedoman Penulisan Ilmiah. Depok: Universitas Gunadarma.
+
+Wau, K. (2022). Pengembangan Sistem Informasi Persediaan Gudang Berbasis Website Dengan Metode Waterfall. Jurnal Teknik, Komputer, Agroteknologi Dan Sains (MAROSTEK), 1(1), 10–23. https://doi.org/10.56248/marostek.v1i1.8
+
+Wuladari, C., & Fersellia, F. (2025). Implementasi Sistem Informasi Manajemen Bengkel Berbasis Web untuk Peningkatan Efisisensi Oprasional (Studi Kasus: Bengkel AA Motor). INSOLOGI: Jurnal Sains Dan Teknologi, 4(3), 551–562. https://doi.org/10.55123/insologi.v4i3.5587
+
+Yulianti, Y., Desyani, T., Chaniago, R. R., Iswanto, H., Suroso, E., & Hermanto, T. S. (2022). Pengujian Aplikasi Sistem Informasi Akademik Berbasis Website Menggunakan Teknik Equivalence Partitioning dan Metode Black Box. Jurnal Informatika Universitas Pamulang, 7(1), 145–150.
